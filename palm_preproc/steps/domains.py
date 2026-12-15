@@ -357,12 +357,17 @@ def _confirm_optimized_child(chosen, baseline, child_cfg, interactive_override):
 
 
 def make_parent_spec(child, parent_cfg, aligned_crs, strict=True):
-    """Parent domain: child rectangle + buffer, snapped to the parent grid.
+    """Parent domain: child rectangle + buffer, snapped to the parent grid
+    and centred on the child.
 
     Origin is floored (SW) to the parent grid below (child SW - buffer); the
     size is snapped up from there, so containment of child+buffer is
-    guaranteed and the child offset from the parent origin is an exact
-    multiple of the parent grid size.
+    guaranteed. The slack the size snapping (and topology optimisation)
+    adds beyond the east/north edge is then split between both sides in
+    whole parent grid steps, so the margins around the child are equal to
+    within one parent grid step and never fall below the buffer. Moving
+    the origin by whole steps keeps the child offset from the parent
+    origin an exact multiple of the parent grid size.
     """
     dx = float(parent_cfg["grid_size"])
     buffer = float(parent_cfg.get("buffer", 0.0))
@@ -376,6 +381,19 @@ def make_parent_spec(child, parent_cfg, aligned_crs, strict=True):
              f"stride {stride} pts")
 
     w_pts, h_pts, score = _size_axes(req_w_pts, req_h_pts, stride, parent_cfg)
+
+    # Centre on the child: move the origin west/south in whole parent
+    # steps, the count that best equalises the near and far margins
+    # without letting the far one drop below the buffer.
+    def centred(lo, c_lo, c_hi, pts):
+        near = c_lo - lo                       # >= buffer by the floor
+        far = lo + pts * dx - c_hi             # >= buffer by the sizing
+        steps = round((far - near) / (2 * dx))
+        steps = min(max(steps, 0), math.floor(round((far - buffer) / dx, 9)))
+        return round(lo - steps * dx, 6)
+
+    ox = centred(ox, child.origin_x, child.maxx, w_pts)
+    oy = centred(oy, child.origin_y, child.maxy, h_pts)
 
     spec = DomainSpec("parent", str(aligned_crs), dx, ox, oy, w_pts, h_pts, score)
     _log_spec(spec)

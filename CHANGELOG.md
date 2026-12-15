@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.5
+
+**Domains**
+
+- The parent is centred on the child. Its origin used to sit exactly
+  `buffer` metres west/south of the child, so all the slack from
+  snapping to a PALM-friendly size (and from `optimize_parent`) ended up
+  on the east/north side. The slack is now split between both sides in
+  whole parent grid steps: opposite margins differ by at most one parent
+  grid step, and none is smaller than the buffer. The child stays on the
+  parent lattice. Example: a 504 x 600 m child with a 400 m buffer on a
+  2 m parent had margins 400 / 408 m; it now has 404 / 404 m.
+
 ## 1.6.4
 
 **Seasonal tables**

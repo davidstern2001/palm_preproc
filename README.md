@@ -240,7 +240,7 @@ The layout is shared with palm2gis and palm_postproc: `project`, `input`, `domai
 
 ### domains — sizing and nesting
 
-Given the area of interest, the child rectangle is built with no buffer and the parent with a buffer around the *final* child (default 400–500 m, enough to keep boundary effects away from the region of interest). Both are snapped up to PALM-friendly sizes.
+Given the area of interest, the child rectangle is built with no buffer and the parent with a buffer around the *final* child (default 400–500 m, enough to keep boundary effects away from the region of interest). Both are snapped up to PALM-friendly sizes. The parent is centred on the child: whatever the snapping (or topology optimization) adds beyond child + buffer is split between the two sides in whole parent grid steps, so the margins on opposite sides differ by at most one parent grid step and are never smaller than the buffer.
 
 With `advanced.cpu_topology.optimize_parent` / `optimize_child`, sizing is **topology-aware**: rather than just snapping up, the stage searches a small window (up to `advanced.cpu_topology.max_overhead`, default +10 % per axis) for the grid size that admits the most valid processor decompositions — a "joint score" equal to the number of valid `(npex, npey)` layouts that size allows. Preferring a high-scoring size here means the topology chooser in the `templates` stage has many good options later. When optimization grows the *child* beyond the plain snap, you're asked to confirm interactively (`advanced.cpu_topology.confirm_optimized`); in batch runs it proceeds automatically.
 
