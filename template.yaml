@@ -118,7 +118,8 @@ domains:
     parent:
         grid_size: 2.0
         buffer: 400.0            # metres each side around the FINAL
-                                 # (possibly optimized) CHILD rectangle
+                                 # (possibly optimized) CHILD rectangle;
+                                 # the parent is centred on the child
         #nz: null
 
 

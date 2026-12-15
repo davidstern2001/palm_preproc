@@ -202,6 +202,44 @@ class TestSpecConstruction:
 
     @pytest.mark.parametrize("optimize", [False, True])
     @pytest.mark.parametrize("dx,parent_dx,buffer", [
+        (1.0, 2.0, 400.0), (1.0, 4.0, 400.0), (2.0, 6.0, 500.0),
+    ])
+    def test_parent_is_centred_on_the_child(self, dx, parent_dx, buffer,
+                                            optimize):
+        # The parent used to keep exactly `buffer` on the west/south and
+        # put all the size-snapping slack on the east/north.
+        import random
+        rng = random.Random(11)
+        child_cfg = {"grid_size": dx, "buffer": 0.0, "min_power": 3,
+                     "optimize_topology": False}
+        parent_cfg = {"grid_size": parent_dx, "buffer": buffer,
+                      "min_power": 3, "optimize_topology": optimize}
+        span = 300 if optimize else 1500     # the size search is costly
+        for _ in range(50):
+            x0, y0 = rng.uniform(4e5, 5e5), rng.uniform(5.5e6, 5.6e6)
+            b = (x0, y0, x0 + rng.uniform(100, span), y0 + rng.uniform(100, span))
+            c = make_child_spec(b, child_cfg, "EPSG:32633",
+                                parent_grid_size=parent_dx)
+            p = make_parent_spec(c, parent_cfg, "EPSG:32633", strict=True)
+            west, east = c.origin_x - p.origin_x, p.maxx - c.maxx
+            south, north = c.origin_y - p.origin_y, p.maxy - c.maxy
+            assert min(west, east, south, north) >= buffer - 1e-6
+            assert abs(west - east) <= parent_dx + 1e-6
+            assert abs(south - north) <= parent_dx + 1e-6
+
+    def test_parent_centring_example(self):
+        child_cfg = {"grid_size": 1.0, "buffer": 0.0, "min_power": 3,
+                     "optimize_topology": False}
+        parent_cfg = {"grid_size": 2.0, "buffer": 400.0, "min_power": 3,
+                      "optimize_topology": False}
+        c = make_child_spec((1000.0, 2000.0, 1500.0, 2600.0), child_cfg,
+                            "EPSG:32633", parent_grid_size=2.0)
+        p = make_parent_spec(c, parent_cfg, "EPSG:32633")
+        assert c.origin_x - p.origin_x == p.maxx - c.maxx == 404.0
+        assert c.origin_y - p.origin_y == p.maxy - c.maxy == 404.0
+
+    @pytest.mark.parametrize("optimize", [False, True])
+    @pytest.mark.parametrize("dx,parent_dx,buffer", [
         (1.0, 4.0, 0.0), (1.0, 3.0, 0.0), (2.0, 4.0, 10.0), (0.5, 2.0, 0.0),
     ])
     def test_child_covers_the_input_and_is_centred(self, dx, parent_dx,
